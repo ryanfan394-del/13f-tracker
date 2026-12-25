@@ -36,7 +36,7 @@ const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><
 
 const stockLink = s => `<a href="stock.html#${esc(s.cusip)}">${esc(s.name)}</a>${s.ticker ? " " + esc(s.ticker) : ""}`;
 
-// Which colour a change gets: green for bought, black for sold, grey for neither.
+// How a change is drawn: solid green for bought, hollow for sold, pale for neither.
 const SIDE = {new: "buy", added: "buy", trimmed: "sell", sold: "sell"};
 const changeWords = r => ({
   new: "New", sold: "Sold all", held: "No change", first: "First quarter",
@@ -44,6 +44,20 @@ const changeWords = r => ({
   trimmed: `Trimmed ${Math.round(-r.change * 100)}%`,
 })[r.status];
 const changeTag = r => `<span class="tag ${SIDE[r.status] ?? "held"}"><span class="dot ${SIDE[r.status] ?? ""}"></span>${changeWords(r)}</span>`;
+
+// An engraved seal, like the ones on old stock certificates. Each ring is one wavy circle drawn
+// 12 times, turned a little each time. The ID number picks how many waves each ring has, so
+// every stock and fund gets its own pattern, and always the same one.
+function seal(id) {
+  let n = [...String(id)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const pick = (from, to) => { n = (n * 1103515245 + 12345) >>> 0; return from + (n >>> 8) % (to - from + 1); };
+  const rings = [[78, 17, pick(9, 16)], [50, 22, pick(5, 10)], [22, 14, pick(3, 7)]];      // [size, wave height, waves]
+  const path = rings.map(([size, height, waves]) => Array.from({length: 12}, (_, turn) => Array.from({length: 181}, (_, i) => {
+    const angle = i / 180 * 2 * Math.PI, r = size + height * Math.sin(waves * angle + turn / 12 * 2 * Math.PI) * (.75 + .25 * Math.cos(waves * 2 * angle));
+    return `${i ? "L" : "M"}${(100 + r * Math.cos(angle)).toFixed(1)} ${(100 + r * Math.sin(angle)).toFixed(1)}`;
+  }).join("") + "Z").join("")).join("");
+  return `<svg class="seal" viewBox="0 0 200 200" aria-hidden="true"><path d="${path}"/></svg>`;
+}
 
 // Sellers pull left, buyers pull right. `most` is the longest bar in the list.
 const tug = (buyers, sellers, most) => `<span class="tug" role="img" aria-label="${plural(buyers, "fund")} bought, ${plural(sellers, "fund")} sold"><i style="width:${sellers / most * 100}%"></i><i style="width:${buyers / most * 100}%"></i></span>`;
@@ -141,7 +155,7 @@ const DATA = [["sources.html", "Sources", "Where every number comes from"], ["up
   document.body.insertAdjacentHTML("beforeend", `
     <footer><p>13F filings show US-listed holdings only, up to 45 days late. They leave out short positions, cash and most foreign stocks. Nothing here is investment advice.</p></footer>
     <nav class="bar" aria-label="Main">${MAIN.map(([f, t, i]) => `<a href="${f}"${now(f)}>${icon(i)}${t}</a>`).join("")}<button id="barMore"${DATA.some(([f]) => f === here) ? ' aria-current="true"' : ""}>${icon("more")}More</button></nav>
-    <dialog id="menu" aria-label="More pages"><div class="row"><b style="flex:1;padding-left:12px">About the data</b><button class="x" aria-label="Close">${icon("close")}</button></div><div class="hits">${DATA.map(([f, t, s]) => `<a href="${f}">${t}<small>${s}</small></a>`).join("")}</div></dialog>
+    <dialog id="menu" aria-label="More pages"><div class="row"><b>About the data</b><button class="x" aria-label="Close">${icon("close")}</button></div><div class="hits">${DATA.map(([f, t, s]) => `<a href="${f}">${t}<small>${s}</small></a>`).join("")}</div></dialog>
     <dialog id="find" aria-label="Search"><div class="row"><label class="field">${icon("search")}<span class="hide">Search funds and stocks</span><input id="findText" type="search" placeholder="Fund, manager or company" autocomplete="off"></label><button class="x" aria-label="Close">${icon("close")}</button></div><div class="hits" id="hits" aria-live="polite"></div></dialog>`);
 
   for (const box of [$("menu"), $("find")]) box.onclick = e => { if (e.target === box || e.target.closest(".x, a")) box.close(); };
@@ -168,6 +182,8 @@ const DATA = [["sources.html", "Sources", "Where every number comes from"], ["up
   addEventListener("keydown", e => { if (e.key === "/" && !e.target.closest("input, select, dialog")) { e.preventDefault(); openSearch(); } });
 }
 
+document.querySelectorAll("[data-seal]").forEach(el => el.outerHTML = seal(el.dataset.seal));
+
 // Runs a page, and explains itself if the data is missing.
 async function start(page) {
   try {
@@ -179,6 +195,6 @@ async function start(page) {
     await page(meta);
   } catch (error) {
     console.error(error);
-    $("main").innerHTML = `<h1>This page has no data</h1><p class="lead">The link may be wrong, or the data hasn't been built yet.</p><p class="go"><a class="button" href="funds.html">See all funds</a></p>`;
+    $("main").innerHTML = `<div class="band"><h1>This page has no data</h1><p class="lead">The link may be wrong, or the data hasn't been built yet.</p><p class="go"><a class="button" href="funds.html">See all funds</a></p></div>`;
   }
 }

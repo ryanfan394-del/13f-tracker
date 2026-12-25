@@ -18,8 +18,8 @@ start(async meta => {
     picked = cusip;
     card.classList.toggle("picked", !!cusip);
     if (!cusip) {
-      card.innerHTML = `<h2>Follow one stock</h2><p>Pick a stock to see which funds own it and what each one did.</p>
-        <div class="chips">${g.owned.slice(0, 7).map(s => `<button data-cusip="${esc(s.cusip)}">${esc(shortName(s.name))}<small>${s.holders.length}</small></button>`).join("")}</div>`;
+      card.innerHTML = `${seal("13F")}<h2>Follow one stock</h2><p>See which funds own it and what each one did.</p>
+        <div class="chips">${g.owned.slice(0, 6).map(s => `<button data-cusip="${esc(s.cusip)}">${esc(shortName(s.name))}<small>${plural(s.holders.length, "fund")}</small></button>`).join("")}</div>`;
     } else {
       side = "all"; drawKinds();
       const stock = await getJSON(`stocks/${cusip}.json`);
@@ -27,7 +27,7 @@ start(async meta => {
       const now = Object.entries(stock.funds).map(([id, list]) => [id, list.at(-1)]).filter(([, x]) => x[0] === latest)
         .map(([id, [, , , weight, status, change]]) => ({id, weight, status, change})).sort((a, b) => b.weight - a.weight);
       const owners = now.filter(x => x.status !== "sold").length;
-      card.innerHTML = `<h2>${esc(shortName(stock.name))}</h2><p>${owners ? `Owned by ${plural(owners, "fund")}` : "No tracked fund owns it now"}</p>
+      card.innerHTML = `${seal(cusip)}<h2>${esc(shortName(stock.name))}</h2><p>${owners ? `Owned by ${plural(owners, "fund")}` : "No tracked fund owns it now"}</p>
         <ul>${now.map(x => `<li><span>${esc(names[x.id])}</span>${changeTag(x)}</li>`).join("")}</ul>
         <div class="foot"><a href="stock.html#${esc(cusip)}">Open stock</a><button class="plain" id="clear">Clear</button></div>`;
     }

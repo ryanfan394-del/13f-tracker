@@ -43,12 +43,12 @@ start(async () => {
     overview(box, {now, before, rows, held, notes}) {
       box.innerHTML = `${stats([[money(now.value), "US shares reported"], [now.positions.toLocaleString("en-US"), "stocks"], [percent(now.top10), "in the top 10"], [percent(now.turnover), "turnover this quarter"]])}
         <div class="tall">${strip(held.slice(0, 60), held.slice(60).reduce((sum, r) => sum + r.weight, 0))}</div>
-        <p class="read note" id="read" aria-live="polite">Each block is a stock. Tap one to see it. <span class="tag"><span class="dot buy"></span>Bought</span> &nbsp;<span class="tag"><span class="dot sell"></span>Sold some</span> &nbsp;<span class="tag held"><span class="dot"></span>No change</span></p>
+        <p class="read note" id="read" aria-live="polite">Each block is a stock. Tap one to see it.<span class="tag"><span class="dot buy"></span>Bought</span><span class="tag"><span class="dot sell"></span>Sold some</span><span class="tag held"><span class="dot"></span>No change</span></p>
         <section><h2>What stands out</h2><ul class="points">${insights(now, before, rows).map(x => `<li>${x}</li>`).join("")}${noteList(notes)}</ul></section>
         ${fund.profile ? `<section><h2>About the fund</h2><p style="max-width:65ch">${esc(fund.profile.approach)} Founded in ${fund.profile.founded}, based in ${esc(fund.profile.base)}. <a href="${esc(fund.profile.url)}">${esc(fund.profile.source)}</a></p></section>` : ""}`;
       box.querySelector(".tall").onclick = e => {
         const c = e.target.closest("button.cell"), r = c && held.find(x => x.cusip === c.dataset.cusip);
-        if (r) $("read").innerHTML = `${stockLink(r)}, ${percent(r.weight)} of the fund, ${money(r.value)}. &nbsp;${changeTag(r)}`;
+        if (r) $("read").innerHTML = `${stockLink(r)}, ${percent(r.weight)} of the fund, ${money(r.value)}.${changeTag(r)}`;
       };
     },
 
@@ -91,7 +91,7 @@ start(async () => {
     },
 
     source(box, {now, notes}) {
-      box.innerHTML = `<section style="margin-top:32px"><h2>${quarterName(quarter)} holdings</h2><ul class="points">
+      box.innerHTML = `<section style="margin-top:8px"><h2>${quarterName(quarter)} holdings</h2><ul class="points">
           <li>From the 13F filed on ${dateName(now.filed)}. <a href="${esc(now.link)}">Open the filing on sec.gov</a></li><li>SEC filing number ${esc(now.accession)}</li>
           ${now.notes.map(n => `<li>${esc(n)}</li>`).join("")}${noteList(notes)}</ul></section>
         ${fund.profile ? `<section><h2>Background</h2><p style="max-width:65ch">Founding year, city and approach come from <a href="${esc(fund.profile.url)}">${esc(fund.profile.source)}</a>, read on ${dateName(fund.profile.checked)}.</p></section>` : ""}
@@ -99,7 +99,7 @@ start(async () => {
     },
   };
 
-  $("fund").innerHTML = `<div class="split"><div><h1>${esc(fund.name)}</h1><p class="lead">${esc(fund.manager)}</p></div><div id="quarter"></div></div><div class="controls"><nav class="seg" id="tabs" aria-label="${esc(fund.name)}"></nav></div><div id="box"></div>`;
+  $("fund").innerHTML = `<div class="band">${seal(fund.id)}<div class="split"><div><h1>${esc(fund.name)}</h1><p class="lead">${esc(fund.manager)}</p></div><div id="quarter"></div></div></div><div class="page"><div class="controls"><nav class="seg" id="tabs" aria-label="${esc(fund.name)}"></nav></div><div id="box"></div></div>`;
   async function show() {
     const {tab} = readAddress(), i = quarters.indexOf(quarter), now = fund.history[i], rows = await getJSON(`funds/${fund.id}/${quarter}.json`);
     quarterPicker($("quarter"), quarters, quarter, q => { quarter = q; filter = "all"; show(); });

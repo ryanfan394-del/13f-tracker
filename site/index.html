@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>13F Tracker</title>
 <meta name="description" content="See what hedge funds own and what they just changed, from their SEC filings.">
+<meta name="theme-color" content="#0b3125">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,7 +13,9 @@
 <header id="top"></header>
 <p id="notice" hidden></p>
 <main id="main" tabindex="-1">
-<h1>See what hedge funds own and what they just changed</h1>
+<div class="band front">
+<i data-seal="13F"></i>
+<h1 style="max-width:13em">See what hedge funds own and what they just changed</h1>
 <p class="lead">Big US investors report their stocks to the SEC every quarter. Each row below is a fund, and each block is a stock it owns.</p>
 <p class="go"><a class="button" href="quarter.html">See this quarter</a><a href="funds.html">Browse the funds</a></p>
 <div class="explore">
@@ -20,11 +23,12 @@
   <div id="funds"></div>
   <div class="card" id="card" aria-live="polite"></div>
 </div>
-<section class="two">
+</div>
+<div class="page"><section class="two">
   <div><h2>Most bought</h2><table><tbody id="bought"></tbody></table></div>
   <div><h2>Most sold</h2><table><tbody id="sold"></tbody></table></div>
-</section>
-<section class="next" id="next"></section>
+</section></div>
+<div class="band next"><i data-seal="next update"></i><div id="next"></div></div>
 </main>
 <script src="js/common.js"></script>
 <script src="js/home.js"></script>

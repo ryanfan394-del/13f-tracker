@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sources | 13F Tracker</title>
 <meta name="description" content="Every filing used, how it was collected and how it was checked.">
+<meta name="theme-color" content="#0b3125">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,8 +13,11 @@
 <header id="top"></header>
 <p id="notice" hidden></p>
 <main id="main" tabindex="-1">
+<div class="band"><i data-seal="sources"></i>
 <h1>Where the information comes from</h1>
 <p class="lead">Holdings come straight from SEC filings. You can open each one and check it yourself.</p>
+</div>
+<div class="page">
 <div class="stats" id="stats"></div>
 <section><h2>How it gets here</h2>
 <ol class="flow">
@@ -23,10 +27,11 @@
 <li><b>Python compares quarters</b>It works out what each fund bought and sold.</li>
 <li><b>The pages show it</b>They don't change any numbers.</li>
 </ol></section>
-<section><div class="split"><h2>Every filing used</h2><div id="quarter"></div></div>
+<section><div class="split" style="margin-bottom:14px"><h2>Every filing used</h2><div id="quarter"></div></div>
 <div id="filings"></div>
-<p class="note" style="margin-top:14px">Totals include options and debt, so they can be higher than the size on a fund's page.</p></section>
+<p class="note" style="margin-top:16px">Totals include options and debt, so they can be higher than the size on a fund's page.</p></section>
 <section><h2>Checks and other sources</h2><div id="more"></div></section>
+</div>
 </main>
 <script src="js/common.js"></script>
 <script src="js/sources.js"></script>

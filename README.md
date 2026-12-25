@@ -40,7 +40,7 @@ Then open http://localhost:8000. You need Python 3.11 or newer and nothing else.
 | `site/` | The pages. JavaScript only displays numbers Python worked out. |
 | `site/js/common.js` | Parts every page shares: header, search, sortable tables, quarter picker |
 | `site/style.css` | The look. Every color is named once at the top. |
-| `site/fonts/` | Schibsted Grotesk and Inter, free to use under the license in that folder |
+| `site/fonts/` | Newsreader and Inter, free to use under the license in that folder |
 | `splits.json` | Fixes for stock splits the script missed or got wrong |
 | `notes.json` | Things a person checked, each with a source link |
 | `profiles.json` | Each fund's background, with its source. Review it once a year. |

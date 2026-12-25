@@ -12,14 +12,14 @@ start(async meta => {
   const stats = [[owners.length, `tracked fund${owners.length === 1 ? "" : "s"} own it`], owners.length && [money(owners.reduce((sum, f) => sum + f.value, 0)), "held between them"],
     price(latest) && [price(latest), `price at the end of ${quarterName(latest)}`], previous && price(previous) && [price(previous), "a quarter earlier, not adjusted for splits"]].filter(Boolean);
 
-  $("stock").innerHTML = `<h1>${esc(stock.name)}</h1><p class="lead">${stock.ticker ? `${esc(stock.ticker)}. ` : ""}${quarterName(latest)} filings</p>
-    <div class="stats">${stats.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>
+  $("stock").innerHTML = `<div class="band">${seal(stock.cusip)}<h1>${esc(stock.name)}</h1><p class="lead">${stock.ticker ? `${esc(stock.ticker)}. ` : ""}${quarterName(latest)} filings</p></div><div class="page">
+    <div class="stats" style="margin-bottom:40px">${stats.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>
     ${stock.notes.length ? `<ul class="points">${noteList(stock.notes)}</ul>` : ""}
     <section><h2>What each fund did</h2><div id="list"></div></section>
     <section><h2>Share of each fund over time</h2><p class="note">All bars use the same scale. The tallest is ${percent(top)}.</p>
     ${funds.map(f => { const w = Object.fromEntries(f.list.map(x => [x[0], x[3] ?? 0])); return `<p class="ends" style="margin:20px 0 6px"><a href="fund.html#${f.id}">${esc(f.name)}</a><span>${f.current ? percent(f.weight) : "Not held now"}</span></p>
       <div class="bars small" role="img" aria-label="${esc(f.name)}: ${f.list.map(x => `${quarterName(x[0])} ${percent(x[3])}`).join(", ")}">${meta.quarters.map(q => `<span title="${quarterName(q)}: ${percent(w[q] ?? 0)}">${w[q] ? `<i style="height:${w[q] / top * 100}%"></i>` : ""}</span>`).join("")}</div>`; }).join("")}
-    <p class="ends"><span>${quarterName(meta.quarters[0])} to ${quarterName(latest)}</span></p></section>`;
+    <p class="ends"><span>${quarterName(meta.quarters[0])} to ${quarterName(latest)}</span></p></section></div>`;
   sortTable($("list"), [
     {key: "name", label: "Fund", html: f => `<a href="fund.html#${f.id}">${esc(f.name)}</a>`},
     {key: "change", label: "Change", html: f => f.now ? changeTag(f) : `<span class="tag held">Sold earlier</span>`},
