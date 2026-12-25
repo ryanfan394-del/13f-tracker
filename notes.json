@@ -1,0 +1,33 @@
+[
+ {
+  "quarter": "2026Q3",
+  "cusip": "60744M106",
+  "funds": [
+   "tci"
+  ],
+  "text": "Mobility Global was split off from S&P Global on July 1, 2026, and S&P Global shareholders were given its shares. TCI already owned S&P Global, so \"new\" here doesn't mean TCI went out and bought it.",
+  "source": "S&P Global announcement, SEC",
+  "url": "https://www.sec.gov/Archives/edgar/data/0000064040/000110465926080005/tm2619099d1_ex99-1.htm"
+ },
+ {
+  "quarter": "2026Q3",
+  "cusip": "576323109",
+  "funds": [
+   "third-point",
+   "lone-pine"
+  ],
+  "text": "MasTec's price roughly halved this quarter, which can look like a 2-for-1 split. Its results mention no split and its share count barely changed, so the fall and the trades are treated as real.",
+  "source": "MasTec Q3 2026 results, SEC",
+  "url": "https://www.sec.gov/Archives/edgar/data/0000015615/000001561526000127/mtz930268-kex991.htm"
+ },
+ {
+  "quarter": "2026Q3",
+  "cusip": "84615Q103",
+  "funds": [
+   "appaloosa"
+  ],
+  "text": "Appaloosa valued its SpaceX shares at about $143.32 each, 5% below the $150.86 other funds used. The filing doesn't say why. The number is shown as filed.",
+  "source": "Appaloosa Q3 2026 filing, SEC",
+  "url": "https://www.sec.gov/Archives/edgar/data/1656456/000165645626000004/"
+ }
+]

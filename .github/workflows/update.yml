@@ -1,0 +1,69 @@
+name: Update and publish
+
+on:
+  workflow_dispatch:            # the "Run workflow" button
+  push:
+    branches: [main]            # publish whenever the code changes
+  schedule:
+    # Twice a month. New data only appears four times a year, but GitHub turns off schedules in
+    # repositories with no activity for 60 days. Each check saves its date, which counts as activity.
+    - cron: "17 9 5,20 * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Run the tests
+        run: python -m unittest discover tests
+
+      # If this fails (no contact email yet, or the SEC refuses), the site still publishes what it has.
+      - name: Get new filings from the SEC
+        id: sec
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          OPENFIGI_KEY: ${{ secrets.OPENFIGI_KEY }}
+        run: python scripts/update.py
+
+      - name: Save the filings so they are never downloaded twice
+        if: always() && github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add filings
+          for f in tickers.json checked.json; do if [ -f $f ]; then git add $f; fi; done
+          git diff --cached --quiet || (git commit -m "Check the SEC for new 13F filings" && git push)
+
+      - name: Build the site from saved filings
+        if: github.event_name == 'push' || steps.sec.outcome == 'failure'
+        run: python scripts/update.py --build-only
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

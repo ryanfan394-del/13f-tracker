@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stocks | 13F Tracker</title>
+<meta name="description" content="Search every stock the tracked hedge funds have reported.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header id="top"></header>
+<p id="notice" hidden></p>
+<main id="main" tabindex="-1">
+<h1>Stocks</h1>
+<p class="lead" id="intro"></p>
+<div class="controls"><label class="field"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg><span class="hide">Search stocks</span><input type="search" id="search" placeholder="Company or ticker" autocomplete="off"></label></div>
+<div id="list"></div>
+</main>
+<script src="js/common.js"></script>
+<script src="js/stocks.js"></script>
+</body>
+</html>

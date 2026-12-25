@@ -1,0 +1,82 @@
+{
+ "pershing-square": {
+  "founded": 2004,
+  "base": "New York",
+  "approach": "Buys large stakes in a few companies and pushes them to change.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Pershing_Square_Capital_Management",
+  "checked": "2026-12-25"
+ },
+ "appaloosa": {
+  "founded": 1993,
+  "base": "Miami Beach, Florida",
+  "approach": "Known for buying the debt of troubled companies. Also owns stocks worldwide.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Appaloosa_Management",
+  "checked": "2026-12-25"
+ },
+ "third-point": {
+  "founded": 1995,
+  "base": "New York",
+  "approach": "Looks for companies going through big events, such as spin-offs, and presses for change.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Third_Point_Management",
+  "checked": "2026-12-25"
+ },
+ "baupost": {
+  "founded": 1982,
+  "base": "Boston",
+  "approach": "Value investing, with a focus on limiting losses.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Baupost_Group",
+  "checked": "2026-12-25"
+ },
+ "tiger-global": {
+  "founded": 2001,
+  "base": "New York",
+  "approach": "Internet, software, consumer and financial technology companies, both public and private.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Tiger_Global_Management",
+  "checked": "2026-12-25"
+ },
+ "coatue": {
+  "founded": 1999,
+  "base": "New York",
+  "approach": "Technology, media, telecom, consumer and healthcare companies, both public and private.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Coatue_Management",
+  "checked": "2026-12-25"
+ },
+ "lone-pine": {
+  "founded": 1997,
+  "base": "Greenwich, Connecticut",
+  "approach": "Mostly long-term stock holdings. Founder Stephen Mandel stepped back from running it in 2019.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Lone_Pine_Capital",
+  "checked": "2026-12-25"
+ },
+ "viking-global": {
+  "founded": 1999,
+  "base": "Stamford, Connecticut",
+  "approach": "Bets on and against stocks, and also invests in private companies.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Viking_Global_Investors",
+  "checked": "2026-12-25"
+ },
+ "tci": {
+  "founded": 2003,
+  "base": "London",
+  "approach": "Holds a few companies for years, and is known for pressing them hard as a shareholder.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/The_Children%27s_Investment_Fund_Management",
+  "checked": "2026-12-25"
+ },
+ "point72": {
+  "founded": 2014,
+  "base": "Stamford, Connecticut",
+  "approach": "Many separate teams and strategies at once. It followed Steve Cohen's earlier firm, S.A.C. Capital.",
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Point72_Asset_Management",
+  "checked": "2026-12-25"
+ }
+}

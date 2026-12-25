@@ -1,0 +1,12 @@
+[
+  {"id": "pershing-square", "name": "Pershing Square", "manager": "Bill Ackman", "style": "stock-picker", "ciks": ["2026053", "1336528"], "name_contains": "PERSHING SQUARE", "own_stock": ["71531U102"]},
+  {"id": "appaloosa", "name": "Appaloosa", "manager": "David Tepper", "style": "stock-picker", "ciks": ["1656456"], "name_contains": "APPALOOSA", "own_stock": []},
+  {"id": "third-point", "name": "Third Point", "manager": "Dan Loeb", "style": "stock-picker", "ciks": ["1040273"], "name_contains": "THIRD POINT", "own_stock": []},
+  {"id": "baupost", "name": "Baupost Group", "manager": "Seth Klarman", "style": "stock-picker", "ciks": ["1061768"], "name_contains": "BAUPOST", "own_stock": []},
+  {"id": "tiger-global", "name": "Tiger Global", "manager": "Chase Coleman", "style": "stock-picker", "ciks": ["1167483"], "name_contains": "TIGER GLOBAL", "own_stock": []},
+  {"id": "coatue", "name": "Coatue", "manager": "Philippe Laffont", "style": "stock-picker", "ciks": ["1135730"], "name_contains": "COATUE", "own_stock": []},
+  {"id": "lone-pine", "name": "Lone Pine Capital", "manager": "Stephen Mandel (founder)", "style": "stock-picker", "ciks": ["1061165"], "name_contains": "LONE PINE", "own_stock": []},
+  {"id": "viking-global", "name": "Viking Global", "manager": "Andreas Halvorsen", "style": "stock-picker", "ciks": ["1103804"], "name_contains": "VIKING GLOBAL", "own_stock": []},
+  {"id": "tci", "name": "TCI Fund Management", "manager": "Chris Hohn", "style": "stock-picker", "ciks": ["1647251"], "name_contains": "TCI FUND", "own_stock": []},
+  {"id": "point72", "name": "Point72", "manager": "Steve Cohen", "style": "trading-heavy", "ciks": ["1603466"], "name_contains": "POINT72", "own_stock": []}
+]
