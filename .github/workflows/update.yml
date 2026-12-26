@@ -2,6 +2,11 @@ name: Update and publish
 
 on:
   workflow_dispatch:            # the "Run workflow" button
+    inputs:
+      find_funds:
+        description: Look up every $1 billion hedge fund first (first run, then once a year)
+        type: boolean
+        default: false
   push:
     branches: [main]            # publish whenever the code changes
   schedule:
@@ -38,7 +43,7 @@ jobs:
         env:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
           OPENFIGI_KEY: ${{ secrets.OPENFIGI_KEY }}
-        run: python scripts/update.py
+        run: python scripts/update.py ${{ inputs.find_funds && '--find-funds' || '' }}
 
       - name: Save the filings so they are never downloaded twice
         if: always() && github.event_name != 'push'
@@ -46,7 +51,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add filings
-          for f in tickers.json checked.json; do if [ -f $f ]; then git add $f; fi; done
+          for f in tickers.json checked.json hedge_funds.json; do if [ -f $f ]; then git add $f; fi; done
           git diff --cached --quiet || (git commit -m "Check the SEC for new 13F filings" && git push)
 
       - name: Build the site from saved filings
@@ -56,7 +61,7 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: public
 
   publish:
     needs: build

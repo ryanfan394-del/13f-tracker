@@ -1,29 +1,7 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Funds | 13F Tracker</title>
-<meta name="description" content="Every hedge fund tracked, with its size and concentration.">
-<meta name="theme-color" content="#0b3125">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header id="top"></header>
-<p id="notice" hidden></p>
-<main id="main" tabindex="-1">
-<div class="band"><i data-seal="funds"></i>
-<h1>Funds</h1>
-<p class="lead">Size means the US shares each fund reported. It leaves out options, and it isn't the fund's total assets.</p>
-</div>
-<div class="page">
-<div class="controls"><label class="field"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg><span class="hide">Search funds</span><input type="search" id="search" placeholder="Fund or manager" autocomplete="off"></label><label class="switch"><input type="checkbox" id="small" role="switch"> Include funds below $1B or no longer filing</label></div>
-<div id="list"></div>
+<!-- Hedge funds, {site} | Hedge funds with $1 billion or more, and what their SEC filings show. | funds.json -->
+<div class="head"><h1>{active} hedge funds with $1 billion or more</h1>
+<p class="lead">Reported value counts US shares only. It leaves out options, and it isn't the fund's total assets.</p></div>
+<div class="controls"><label class="field">{search_icon}<span class="hide">Search funds</span><input type="search" id="search" placeholder="Fund, manager or city" autocomplete="off"></label><div id="styles"></div><label class="switch"><input type="checkbox" id="small" role="switch"> Include shrunk and closed funds</label></div>
+<p class="note" id="count" aria-live="polite" style="margin-bottom:8px"></p>
+<div id="list"><div class="wait"></div></div>
 <p class="note" id="waiting" style="margin-top:18px"></p>
-</div>
-</main>
-<script src="js/common.js"></script>
-<script src="js/funds.js"></script>
-</body>
-</html>

@@ -1,36 +1,15 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>13F Tracker</title>
-<meta name="description" content="See what hedge funds own and what they just changed, from their SEC filings.">
-<meta name="theme-color" content="#0b3125">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header id="top"></header>
-<p id="notice" hidden></p>
-<main id="main" tabindex="-1">
-<div class="band front">
-<i data-seal="13F"></i>
-<h1 style="max-width:13em">See what hedge funds own and what they just changed</h1>
-<p class="lead">Big US investors report their stocks to the SEC every quarter. Each row below is a fund, and each block is a stock it owns.</p>
-<p class="go"><a class="button" href="quarter.html">See this quarter</a><a href="funds.html">Browse the funds</a></p>
-<div class="explore">
-  <div class="controls"><b id="when"></b><div id="kinds"></div></div>
-  <div id="funds"></div>
-  <div class="card" id="card" aria-live="polite"></div>
+<!-- {site}: what hedge funds bought and sold | See what hedge funds own and what they just bought and sold, from their SEC filings. | home.json -->
+<div class="hero">
+<div style="display:grid;gap:16px"><h1>{headline}</h1>
+<p class="lead">{detail}. From the {quarter} SEC filings of {reported} hedge funds.</p></div>
+<button class="find" data-find>{search_icon}Find a fund or a stock<kbd aria-hidden="true">/</kbd></button>
 </div>
-</div>
-<div class="page"><section class="two">
-  <div><h2>Most bought</h2><table><tbody id="bought"></tbody></table></div>
-  <div><h2>Most sold</h2><table><tbody id="sold"></tbody></table></div>
-</section></div>
-<div class="band next"><i data-seal="next update"></i><div id="next"></div></div>
-</main>
-<script src="js/common.js"></script>
-<script src="js/home.js"></script>
-</body>
-</html>
+<div class="split"><h2>Every fund, by how much it bought or sold</h2><div id="kinds"></div></div>
+<div class="swarm" id="swarm"></div>
+<div class="under" id="under" aria-live="polite"></div>
+<section class="two">
+<div><h2>Most bought</h2><div id="bought"></div></div>
+<div><h2>Most sold</h2><div id="sold"></div></div>
+</section>
+<p class="go"><a class="button" href="quarter.html">See the full quarter</a><span class="note" id="who"></span></p>
+<section><h2>Next update</h2><div id="next"></div></section>

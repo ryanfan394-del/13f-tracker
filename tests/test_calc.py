@@ -8,11 +8,15 @@ import contextlib, io, sys, tempfile, unittest, zipfile
 from pathlib import Path
 from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
-import calc, update
+import build, calc, download, find_funds
 
 FOLDER = Path(__file__).parent / "real_filings"
 CIKS = {"pershing": "2026053", "appaloosa": "1656456", "third_point": "1040273", "tci": "1647251",
         "baupost": "1061768", "lone_pine": "1061165", "tiger": "1167483", "viking": "1103804"}
+
+
+FUNDS = [{"id": name, "ciks": [cik]} for name, cik in CIKS.items()]
+match = find_funds.matcher(FUNDS)
 
 
 def h(cusip, value, amount, kind="shares"):
@@ -28,6 +32,24 @@ def status(rows, cusip):
     return next(r for r in rows if r["cusip"] == cusip)
 
 
+def votes_from(pairs):
+    votes = {}
+    for before, after in pairs:
+        calc.count_split_votes(before, after, votes)
+    return votes
+
+
+def find_splits(pairs):
+    return calc.decide_splits(votes_from(pairs))
+
+
+def rank(*funds):
+    tally = {}
+    for rows in funds:
+        calc.count_fund(tally, rows)
+    return calc.rankings(tally)
+
+
 class ReadingFilings(unittest.TestCase):
     def test_options_and_debt_are_not_shares(self):
         self.assertEqual(calc.kind_of("SH", "Put"), "put")
@@ -41,6 +63,12 @@ class ReadingFilings(unittest.TestCase):
     def test_filer_who_got_the_units_wrong(self):
         self.assertEqual(calc.value_multiplier("2023-02-14", [h("A", 50, 1000)]), (1000, True))
         self.assertEqual(calc.value_multiplier("2022-11-14", [h("A", 50_000, 1000)]), (1, True))
+
+    def test_other_funds_catch_a_wrong_unit(self):
+        typical = {"A": 100, "B": 40, "C": 10}
+        wrong = book(h("A", 1, 10), h("B", 2, 50), h("C", 3, 300))
+        self.assertEqual(calc.scale_fix(wrong, typical), 1000)
+        self.assertEqual(calc.scale_fix(book(h("A", 1000, 10), h("B", 2000, 50), h("C", 3000, 300)), typical), 1)
 
     def test_new_holdings_amendment_adds(self):
         c = calc.combine_filings([filing([h("A", 100, 1)]), filing([h("B", 50, 1)], "2024-05-01", "13F-HR/A", "NEW HOLDINGS", "2")])
@@ -59,10 +87,10 @@ class ReadingFilings(unittest.TestCase):
                                                        "file_closes": "2027-02-28", "first_check": "2027-03-05"})
 
     def test_dates(self):
-        self.assertEqual(update.quarter_of(update.iso("30-SEP-2026")), "2026Q3")
+        self.assertEqual(download.quarter_of(download.iso("30-SEP-2026")), "2026Q3")
         self.assertEqual(calc.previous_quarter("2026Q1"), "2025Q4")
-        self.assertEqual(update.last_day_covered("01sep2026-30nov2026_form13f.zip"), "2026-11-30")
-        self.assertEqual(update.last_day_covered("2016q4_form13f.zip"), "2016-12-31")
+        self.assertEqual(download.last_day_covered("01sep2026-30nov2026_form13f.zip"), "2026-11-30")
+        self.assertEqual(download.last_day_covered("2016q4_form13f.zip"), "2016-12-31")
 
 
 class Changes(unittest.TestCase):
@@ -93,7 +121,7 @@ class Changes(unittest.TestCase):
 class Splits(unittest.TestCase):
     def test_ten_for_one(self):
         before, after = book(h("A", 1000, 10)), book(h("A", 1100, 100))
-        splits = calc.find_splits([(before, after)])
+        splits = find_splits([(before, after)])
         self.assertEqual(splits, {"A": 10})
         self.assertEqual(calc.compare(before, after, splits)[0]["status"], "held")
 
@@ -101,23 +129,30 @@ class Splits(unittest.TestCase):
         # Fund 1 shows the split. Fund 2 also bought, so only 50% of its rise is real.
         one = (book(h("A", 1000, 10)), book(h("A", 1000, 100)))
         two = (book(h("A", 1000, 10)), book(h("A", 1500, 150)))
-        row = calc.compare(*two, calc.find_splits([one, two]))[0]
+        row = calc.compare(*two, find_splits([one, two]))[0]
         self.assertEqual((row["status"], row["change"]), ("added", 0.5))
 
     def test_reverse_split(self):
-        self.assertEqual(calc.find_splits([(book(h("A", 100, 100)), book(h("A", 100, 10)))]), {"A": 0.1})
+        self.assertEqual(find_splits([(book(h("A", 100, 100)), book(h("A", 100, 10)))]), {"A": 0.1})
 
     def test_doubling_a_position_is_not_a_split(self):
-        self.assertEqual(calc.find_splits([(book(h("A", 1000, 10)), book(h("A", 2000, 20)))]), {})
+        self.assertEqual(find_splits([(book(h("A", 1000, 10)), book(h("A", 2000, 20)))]), {})
+
+    def test_one_lucky_fund_cannot_declare_a_split(self):
+        # 1 fund doubled its shares as the price halved. The other 9 didn't change, so there was no split.
+        lucky = (book(h("A", 1000, 10)), book(h("A", 1000, 20)))
+        others = [(book(h("A", 1000, 10)), book(h("A", 500, 10)))] * 9
+        self.assertEqual(find_splits([lucky]), {"A": 2})
+        self.assertEqual(find_splits([lucky, *others]), {})
 
     def test_price_halving_is_not_a_split(self):
-        self.assertEqual(calc.find_splits([(book(h("A", 1000, 10)), book(h("A", 500, 10)))]), {})
+        self.assertEqual(find_splits([(book(h("A", 1000, 10)), book(h("A", 500, 10)))]), {})
 
 
 class Insights(unittest.TestCase):
-    def test_quarters_held_stops_at_a_gap(self):
-        q = {n: {"holdings": book(h("A", 1, 1))} for n in ("2023Q4", "2024Q2", "2024Q3")}
-        self.assertEqual(calc.quarters_held("2024Q3", "A", q), 2)
+    def test_streaks_grow_and_drop_what_was_sold(self):
+        one = calc.next_streaks({}, book(h("A", 1, 1), h("B", 1, 1)))
+        self.assertEqual(calc.next_streaks(one, book(h("A", 1, 1), h("C", 1, 1), h("C", 9, 9, "put"))), {"A": 2, "C": 1})
 
     def test_unusual_needs_history(self):
         self.assertIsNone(calc.unusual_moves([], 100, [0.1], 7))
@@ -129,20 +164,74 @@ class Insights(unittest.TestCase):
     def test_ranking_counts_funds_not_dollars(self):
         giant = calc.compare({}, book(h("GIANT", 10**12, 1)))
         small = calc.compare({}, book(h("POPULAR", 5, 1)))
-        self.assertEqual(calc.group_rankings({"a": giant, "b": small, "c": small})["bought"][0]["cusip"], "POPULAR")
+        self.assertEqual(rank(giant, small, small)["bought"][0], "POPULAR")
 
     def test_more_sellers_than_buyers_is_not_most_bought(self):
         base = book(h("A", 100, 10))
         buy, sell = calc.compare(base, book(h("A", 200, 20))), calc.compare(base, book(h("A", 50, 5)))
-        ranking = calc.group_rankings({"a": buy, "b": sell, "c": sell})
-        self.assertEqual((ranking["bought"], [s["cusip"] for s in ranking["sold"]]), ([], ["A"]))
+        ranking = rank(buy, sell, sell)
+        self.assertEqual((ranking["bought"], ranking["sold"]), ([], ["A"]))
+
+    def test_net_bought(self):
+        """Was $100, sold $50 of A and bought $30 of B: $20 net selling, over an average size of $90."""
+        before, after = book(h("A", 100, 10)), book(h("A", 50, 5), h("B", 30, 3))
+        self.assertAlmostEqual(calc.net_bought(calc.compare(before, after), 100, 80), -20 / 90)
+
+    def test_styles(self):
+        self.assertEqual(calc.style_of(12, [0.2, 0.9, 0.2, 0.3]), "stock-picker")
+        self.assertEqual(calc.style_of(12, [0.7, 0.9, 0.2, 0.8]), "trading-heavy")
+        self.assertEqual(calc.style_of(12, [0.9]), "stock-picker")          # one quarter isn't enough
+        self.assertEqual(calc.style_of(900, []), "trading-heavy")
+
+
+def adviser_file(funds, advisers, ciks=()):
+    """A made-up month of Form ADV data, laid out like the SEC's."""
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as z:
+        def table(name, header, rows):
+            z.writestr(f"{name}_20260301_20260331.csv", "\n".join([header, *(",".join(f'"{c}"' for c in r) for r in rows)]))
+        table("IA_Schedule_D_7B1", "FilingID,Fund Name,Fund Type,Gross Asset Value,Feeder Fund", funds)
+        table("IA_ADV_Base_A", "FilingID,DateSubmitted,1A,1B1,1E1,5F2c,1F1-City,1F1-State,1F1-Country", advisers)
+        table("IA_1D3_CIK", "FilingID,CIK Number", ciks)
+    return packed.getvalue()
+
+
+class FindingFunds(unittest.TestCase):
+    def read(self, *months):
+        advisers = {}
+        for m in months:
+            find_funds.read_month(m, advisers)
+        return advisers
+
+    def test_the_rule(self):
+        """Counts hedge funds only, skips feeders, and leaves out a bank that mostly manages other money."""
+        month = adviser_file(
+            [["1", "Main", "Hedge Fund", "900000000", "N"], ["1", "Second", "Hedge Fund", "200000000.00", "N"],
+             ["2", "Main", "Hedge Fund", "900000000", "N"], ["2", "Feeder", "Hedge Fund", "900000000", "Y"], ["2", "VC", "Venture Capital Fund", "9000000000", "N"],
+             ["3", "Side fund", "Hedge Fund", "5000000000", "N"]],
+            [["1", "3/28/2026 9:00:00 AM", "ALPHA CAPITAL, L.P.", "ALPHA CAPITAL", "101", "1500000000", "NEW YORK", "NY", "United States"],
+             ["2", "3/28/2026 9:00:00 AM", "BETA LLC", "BETA", "102", "9900000000", "BOSTON", "MA", "United States"],
+             ["3", "3/28/2026 9:00:00 AM", "BIG BANK NA", "BIG BANK", "103", "900000000000", "NEW YORK", "NY", "United States"]], [["1", "0001234567"]])
+        funds = find_funds.make_list(self.read(month), [])
+        self.assertEqual([(f["id"], f["assets"], f["ciks"], f["place"]) for f in funds], [("alpha-capital", 1_100_000_000, ["1234567"], "New York, NY")])
+
+    def test_newer_filing_wins_but_a_shrunk_fund_stays(self):
+        def month(day, assets):
+            return adviser_file([["1", "Main", "Hedge Fund", assets, "N"]], [["1", day, "ALPHA LP", "ALPHA", "101", assets, "X", "NY", ""]])
+        for order in ((month("3/1/2025", "2000000000"), month("3/1/2026", "500000000")), (month("3/1/2026", "500000000"), month("3/1/2025", "2000000000"))):
+            self.assertEqual([f["assets"] for f in find_funds.make_list(self.read(*order), [])], [500_000_000])
+
+    def test_matching(self):
+        match = find_funds.matcher([{"id": "a", "ciks": ["11"], "crd": "7", "legal": "Alpha Capital, L.P."}, {"id": "b", "ciks": ["22"], "name_contains": "BETA"}])
+        self.assertEqual([match("11", "", "x"), match("99", "000007", "x"), match("99", "", "ALPHA CAPITAL LP"), match("99", "", "ALPHA CAPITAL PARTNERS LP")], ["a", "a", "a", None])
+        self.assertEqual([match("22", "", "Beta LLC"), match("22", "", "SOMEONE ELSE")], ["b", None])
 
 
 class RealFilings(unittest.TestCase):
     """Numbers here were read from the original filings on sec.gov."""
     @classmethod
     def setUpClass(cls):
-        cls.filings = update.read_folder(FOLDER, set(CIKS.values()))
+        cls.filings = download.read_folder(FOLDER, match)
         pick = lambda cik, q: calc.combine_filings([f for f in cls.filings if f["cik"] == cik and f["quarter"] == q])
         for fund, cik in CIKS.items():
             setattr(cls, fund, {q: pick(cik, q) for q in ("2026Q2", "2026Q3")})
@@ -178,7 +267,9 @@ class RealFilings(unittest.TestCase):
     def test_funds_agree_on_prices(self):
         """Eight separate filings, one market. The only gap is Appaloosa's SpaceX, 5% below the others."""
         for q, expected in (("2026Q2", []), ("2026Q3", [("84615Q103", "appaloosa")])):
-            prices = calc.implied_prices({f: getattr(self, f)[q]["holdings"] for f in CIKS})
+            prices = {}
+            for f in CIKS:
+                calc.note_prices(prices, f, getattr(self, f)[q]["holdings"])
             self.assertGreater(sum(len(p) > 1 for p in prices.values()), 30)
             self.assertEqual([(d["cusip"], d["fund"]) for d in calc.price_disagreements(prices)], expected)
 
@@ -191,8 +282,8 @@ class RealFilings(unittest.TestCase):
     def test_mastec_is_flagged_for_a_human(self):
         """The price halved and Third Point bought. It looked like a split, but the company had none."""
         pair = [(self.third_point["2026Q2"]["holdings"], self.third_point["2026Q3"]["holdings"])]
-        self.assertEqual(calc.find_splits(pair), {})
-        self.assertEqual(calc.possible_missed_splits(pair, {}), {"576323109": 2})
+        self.assertEqual(find_splits(pair), {})
+        self.assertEqual(calc.possible_missed_splits(votes_from(pair), {}), {"576323109": 2})
 
     def test_download_reads_the_same_filings_from_a_zip(self):
         """Runs the real download step, with the SEC swapped for a zip of the filings above."""
@@ -205,14 +296,13 @@ class RealFilings(unittest.TestCase):
         def fake_fetch(url, contact):
             asked.append(url)
             return packed.getvalue() if url.endswith(".zip") else page
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(update, "fetch", fake_fetch), \
-                mock.patch.object(update, "FILINGS", Path(folder)), \
-                mock.patch.object(update, "CHECKED", Path(folder) / "checked" / "c.json"), contextlib.redirect_stdout(io.StringIO()):
-            funds = [{"ciks": [c]} for c in CIKS.values()]
-            update.download(funds, "a@b.c")
-            update.download(funds, "a@b.c")
-            saved = update.load(Path(folder) / "01sep2026-30nov2026.json")
-        self.assertEqual(saved["filings"], self.filings)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(download, "fetch", fake_fetch), \
+                mock.patch.object(download, "FILINGS", Path(folder)), \
+                mock.patch.object(download, "CHECKED", Path(folder) / "checked" / "c.json"), contextlib.redirect_stdout(io.StringIO()):
+            download.filings(FUNDS, "a@b.c")
+            download.filings(FUNDS, "a@b.c")
+            saved = download.load(Path(folder) / "01sep2026-30nov2026.json.gz")
+        self.assertEqual(download.unpack(saved["filings"]), self.filings)
         self.assertEqual(sum(u.endswith(".zip") for u in asked), 1)          # not the 2013 file, and not twice
 
 

@@ -1,29 +1,33 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Method | 13F Tracker</title>
-<meta name="description" content="What 13F filings show, what they leave out, and how each number is worked out.">
-<meta name="theme-color" content="#0b3125">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header id="top"></header>
-<p id="notice" hidden></p>
-<main id="main" tabindex="-1">
-<div class="band"><i data-seal="method"></i>
-<h1>How each number is worked out</h1>
-<p class="lead">Every holding comes from Form 13F, the report big US investors file with the SEC each quarter. <a href="sources.html">See every filing used</a>.</p>
-</div>
-<div class="page">
-<section><h2>What a 13F leaves out</h2><div id="leaves"></div></section>
-<section><h2>The numbers</h2><div id="numbers"></div></section>
-<section><h2>Fixes made to the raw filings</h2><div id="fixes"></div></section>
-</div>
-</main>
-<script src="js/common.js"></script>
-<script src="js/method.js"></script>
-</body>
-</html>
+<!-- Method, {site} | How every number on this site is worked out from SEC filings, and what 13F filings leave out. | -->
+<div class="head"><h1>How each number is worked out</h1><p class="lead">Every holding comes from Form 13F, the report big US investors file with the SEC each quarter. <a href="sources.html">See every filing used</a>.</p></div>
+<section><h2>What a 13F leaves out</h2>
+<details open><summary>Short positions<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>A fund may be betting against a stock and you'd never see it here.</p></div></details>
+<details><summary>Cash, most bonds and most foreign stocks<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>So this is never a fund's full portfolio.</p></div></details>
+<details><summary>What happened since<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Filings are due 45 days after the quarter ends. A fund may have sold by then.</p></div></details>
+<details><summary>Trades inside the quarter<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Only holdings on the last day are reported.</p></div></details>
+<details><summary>Positions kept private<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>The SEC can let a fund hold back a position for a while. It shows up later in an amendment.</p></div></details>
+</section>
+<section><h2>Which funds are here</h2>
+<details><summary>The $1 billion rule<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Registered advisers tell the SEC what private funds they run, on Form ADV. A firm is included when its hedge funds hold at least $1 billion in gross assets, and hedge funds are at least a quarter of all the money it manages. The second part leaves out big banks and index giants, whose 13F mostly shows other clients' money. Gross assets include borrowed money, so they can be higher than what investors put in.</p></div></details>
+<details><summary>Funds chosen by hand<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Ten well-known funds were picked by hand first and stay on the list. If one of them hasn't been matched to a Form ADV yet, its reported 13F value is used for the $1 billion line instead.</p></div></details>
+<details><summary>Shrunk and closed funds<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>A fund stays after it drops below $1 billion or stops filing, so the history isn't made only of winners. They are hidden until you ask for them. The lookup only goes back to January 2025, so funds that closed before then are missing.</p></div></details>
+<details><summary>Stock pickers and trading-heavy funds<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>A stock picker reports fewer than 150 stocks and, in a normal quarter, replaces less than half of what it holds. Everything else is called trading-heavy. The label uses the last four quarters and applies to a fund's whole history.</p></div></details>
+</section>
+<section><h2>The numbers</h2>
+<details><summary>Reported value<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>All reported shares added up. Options are left out because filings list them at the full value of the stock they cover, which makes them look far bigger than what the fund paid.</p></div></details>
+<details><summary>Weight<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>One stock's value divided by the fund's reported value.</p></div></details>
+<details><summary>Added and trimmed<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Based on the number of shares, not their value. If a stock rises 30% and the fund does nothing, that isn't buying. Changes under 1% count as no change.</p></div></details>
+<details><summary>Size of a move<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Shares bought or sold, times the price at quarter end. It's an estimate, because filings don't give the trade price.</p></div></details>
+<details><summary>Bought or sold overall<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Everything a fund bought minus everything it sold, divided by its average reported value over the two quarters. This places each circle on the home page.</p></div></details>
+<details><summary>Quarter-end price<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Value divided by shares, taking the middle price when several funds own a stock. No price feed is used.</p></div></details>
+<details><summary>Turnover<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Half of everything bought and sold, divided by the fund's average reported value over the two quarters.</p></div></details>
+<details><summary>Most bought and most sold<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>The number of funds buying minus the number selling. Each fund counts once, so one giant fund can't decide the list. Trading-heavy funds are left out unless you include them, because they open hundreds of positions a quarter.</p></div></details>
+<details><summary>Unusually large moves<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Bigger than 95% of that fund's own past moves, and at least 1% of its reported value. A fund needs 8 earlier quarters first.</p></div></details>
+</section>
+<section><h2>Fixes made to the raw filings</h2>
+<details><summary>Dollars and thousands<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Filings before January 3, 2023 reported values in thousands, and some funds still do. If a fund's prices are 1,000 times off, on their own or next to other funds' prices, the values are corrected and the fund's page says so.</p></div></details>
+<details><summary>Amendments<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>A restatement replaces the original filing. A new-holdings amendment is added to it.</p></div></details>
+<details><summary>Stock splits<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>A split is spotted when funds' share counts change by the same exact multiple while the price moves the opposite way. When five or more funds hold the stock, at least two of them and a tenth of them have to agree. If no tracked fund held steady through a split, it can be missed and look like a big purchase.</p></div></details>
+<details><summary>Changed ID numbers<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Filings identify stocks by CUSIP. When a company's CUSIP changes, it can look like one stock was sold and another bought. Likely cases are marked.</p></div></details>
+<details><summary>Spin-offs<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>When a company splits off part of itself, its owners are handed shares in the new company. That can look like a purchase. Ones that have been checked have a note.</p></div></details>
+</section>

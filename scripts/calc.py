@@ -82,6 +82,20 @@ def combine_filings(filings):
             "cik": main["cik"], "notes": notes}
 
 
+def scale_fix(holdings, typical_prices):
+    """
+    A second check on thousands and dollars, using the other funds. If a fund's prices are 1,000 times
+    lower or higher than everyone else's for the same stocks, its values are in the wrong unit.
+    Returns what to multiply the values by: 1, 1000 or 0.001.
+    """
+    ratios = [h["value"] / h["amount"] / typical_prices[cusip] for (cusip, kind), h in holdings.items()
+              if kind == "shares" and h["amount"] > 0 and h["value"] > 0 and typical_prices.get(cusip)]
+    if len(ratios) < 3:
+        return 1
+    typical = median(ratios)
+    return 1000 if 0.0008 < typical < 0.00125 else 0.001 if 800 < typical < 1250 else 1
+
+
 def shares_total(holdings):
     """Reported US share value. Leaves out options and debt."""
     return sum(h["value"] for h in holdings.values() if h["kind"] == "shares")
@@ -126,79 +140,85 @@ def update_steps(q):
 
 # ---------- stock splits ----------
 
-def find_splits(pairs):
+def split_vote(old, new):
     """
-    Spot splits between two quarters without a price feed.
+    What one fund's filing says about one stock: a split factor, or None for no split.
 
-    pairs is a list of (before, after) holdings, one per fund. In a 10-for-1 split a fund that
-    didn't trade ends up with exactly 10 times the shares, while the price falls to about a tenth.
-    We need BOTH signs. Reverse splits are the same thing upside down.
+    In a 10-for-1 split a fund that didn't trade ends up with exactly 10 times the shares, while the
+    price falls to about a tenth. We need BOTH signs. Reverse splits are the same thing upside down.
+    """
+    share_ratio = new["amount"] / old["amount"]
+    price_ratio = (new["value"] / new["amount"]) / (old["value"] / old["amount"])
+    for k in SPLIT_RATIOS:
+        low, high = (0.7, 1.35) if k < 4 else (0.5, 2.0)
+        if abs(share_ratio / k - 1) < 0.002 and low < price_ratio * k < high:
+            return k
+        if abs(share_ratio * k - 1) < 0.002 and low < price_ratio / k < high:
+            return 1 / k
+    return None
+
+
+def count_split_votes(before, after, votes):
+    """
+    Add one fund's evidence to votes: {cusip: [funds holding it both quarters, {factor: votes}, {factor: near misses}]}.
+    A near miss is when the price fell to 1/k but the fund's shares only rose by roughly k.
+    """
+    for key, new in after.items():
+        old = before.get(key)
+        if key[1] != "shares" or not old or min(old["amount"], new["amount"], old["value"], new["value"]) <= 0:
+            continue
+        v = votes.setdefault(key[0], [0, {}, {}])
+        v[0] += 1
+        if factor := split_vote(old, new):
+            v[1][factor] = v[1].get(factor, 0) + 1
+            continue
+        shares, price = new["amount"] / old["amount"], (new["value"] / new["amount"]) / (old["value"] / old["amount"])
+        for k in SPLIT_RATIOS:
+            if 0.9 < price * k < 1.1 and 0.6 < shares / k < 1.4:
+                v[2][k] = v[2].get(k, 0) + 1
+                break
+
+
+def decide_splits(votes):
+    """
+    With hundreds of funds, one of them will double a position by chance just as its price halves.
+    So once 5 or more funds hold a stock, at least 2 of them and a tenth of them must agree.
     Returns {cusip: factor to multiply old share counts by}.
     """
     found = {}
-    for before, after in pairs:
-        for key, new in after.items():
-            old = before.get(key)
-            cusip, kind = key
-            if kind != "shares" or not old or cusip in found:
-                continue
-            if min(old["amount"], new["amount"], old["value"], new["value"]) <= 0:
-                continue
-            share_ratio = new["amount"] / old["amount"]
-            price_ratio = (new["value"] / new["amount"]) / (old["value"] / old["amount"])
-            for k in SPLIT_RATIOS:
-                low, high = (0.7, 1.35) if k < 4 else (0.5, 2.0)
-                if abs(share_ratio / k - 1) < 0.002 and low < price_ratio * k < high:
-                    found[cusip] = k
-                elif abs(share_ratio * k - 1) < 0.002 and low < price_ratio / k < high:
-                    found[cusip] = 1 / k
+    for cusip, (holders, factors, _) in votes.items():
+        if factors:
+            factor, count = max(factors.items(), key=lambda x: x[1])
+            if holders < 5 or count >= max(2, holders / 10):
+                found[cusip] = factor
     return found
 
 
-def possible_missed_splits(pairs, splits):
-    """
-    Stocks to check by hand: the price fell to about 1/k while a fund's shares rose by roughly k,
-    but not exactly, so find_splits() didn't count it. It may be a split, or a real fall that a fund bought.
-    """
-    found = {}
-    for before, after in pairs:
-        for key, new in after.items():
-            old = before.get(key)
-            if key[1] != "shares" or not old or key[0] in splits:
-                continue
-            if min(old["amount"], new["amount"], old["value"], new["value"]) <= 0:
-                continue
-            share_ratio = new["amount"] / old["amount"]
-            price_ratio = (new["value"] / new["amount"]) / (old["value"] / old["amount"])
-            for k in SPLIT_RATIOS:
-                if 0.9 < price_ratio * k < 1.1 and 0.6 < share_ratio / k < 1.4:
-                    found[key[0]] = k
-                    break
-    return found
+def possible_missed_splits(votes, splits):
+    """Stocks to check by hand: near misses at a quarter or more of the funds holding it. {cusip: factor}"""
+    return {c: max(near, key=near.get) for c, (holders, _, near) in votes.items()
+            if near and c not in splits and max(near.values()) >= holders / 4}
 
 
 # ---------- checking funds against each other ----------
 
-def implied_prices(books):
+def note_prices(prices, fund, holdings):
     """
     Value divided by shares should give the same quarter-end price in every fund's filing.
-    books is {fund_id: holdings}. Returns {cusip: {fund_id: price}}.
+    Adds one fund's prices to `prices`, which is {cusip: {fund: price}}.
     """
-    prices = {}
-    for fund, holdings in books.items():
-        for (cusip, kind), h in holdings.items():
-            if kind == "shares" and h["amount"] > 0 and h["value"] > 0:
-                prices.setdefault(cusip, {})[fund] = h["value"] / h["amount"]
-    return prices
+    for (cusip, kind), h in holdings.items():
+        if kind == "shares" and h["amount"] > 0 and h["value"] > 0:
+            prices.setdefault(cusip, {})[fund] = h["value"] / h["amount"]
 
 
 def price_disagreements(prices, limit=0.01):
     """Stocks where a fund's price is more than 1% from the typical one. Tiny prices are skipped: rounding."""
     out = []
     for cusip, by_fund in prices.items():
-        if len(by_fund) < 2 or median(by_fund.values()) < 1:
+        if len(by_fund) < 2 or (middle := median(by_fund.values())) < 1:
             continue
-        typical = median(by_fund.values()) if len(by_fund) > 2 else max(by_fund.values())
+        typical = middle if len(by_fund) > 2 else max(by_fund.values())
         for fund, p in by_fund.items():
             if abs(p / typical - 1) > limit:
                 out.append({"cusip": cusip, "fund": fund, "price": p, "typical": typical})
@@ -207,10 +227,13 @@ def price_disagreements(prices, limit=0.01):
 
 # ---------- what changed ----------
 
-def same_company(h, holdings):
-    """Is this company's stock also in `holdings`? The ID can change completely, so check the name too."""
-    return any(o["kind"] == "shares" and (o["cusip"][:6] == h["cusip"][:6] or o["name"].upper() == h["name"].upper())
-               for o in holdings.values())
+def company_marks(holdings):
+    """The first 6 characters of each stock's ID name the company. IDs can change, so keep names too."""
+    return {mark for h in holdings.values() if h["kind"] == "shares" for mark in (h["cusip"][:6], h["name"].upper())}
+
+
+def same_company(h, marks):
+    return h["kind"] == "shares" and (h["cusip"][:6] in marks or h["name"].upper() in marks)
 
 
 def compare(before, after, splits=None):
@@ -220,15 +243,16 @@ def compare(before, after, splits=None):
     """
     splits = splits or {}
     total = shares_total(after)
+    marks_before, marks_after = company_marks(before or {}), company_marks(after)
     rows = []
     for key, h in after.items():
         price = h["value"] / h["amount"] if h["amount"] else None
         row = {**h, "price": price, "weight": h["value"] / total if total and h["kind"] == "shares" else None,
-               "status": "first", "change": None, "trade": None, "same_issuer": False}
+               "status": "first", "change": None, "trade": None, "before": 0, "same_issuer": False}
         if before is not None:
             old = before.get(key)
             if old is None:
-                row.update(status="new", trade=h["value"], same_issuer=h["kind"] == "shares" and same_company(h, before))
+                row.update(status="new", trade=h["value"], same_issuer=same_company(h, marks_before))
             else:
                 old_amount = old["amount"] * splits.get(h["cusip"], 1)
                 moved = h["amount"] - old_amount
@@ -236,15 +260,15 @@ def compare(before, after, splits=None):
                 status = "held"
                 if change is not None and abs(change) >= SMALL_CHANGE:
                     status = "added" if change > 0 else "trimmed"
-                row.update(status=status, change=change, trade=moved * price if price else None)
+                row.update(status=status, change=change, before=old_amount, trade=moved * price if price else None)
         rows.append(row)
 
     for key, old in (before or {}).items():
         if key not in after:
             price = old["value"] / old["amount"] if old["amount"] else None
             rows.append({**old, "value": 0, "amount": 0, "price": price, "weight": 0 if old["kind"] == "shares" else None,
-                         "status": "sold", "change": -1, "trade": -old["value"],
-                         "same_issuer": old["kind"] == "shares" and same_company(old, after)})
+                         "status": "sold", "change": -1, "trade": -old["value"], "before": old["amount"],
+                         "same_issuer": same_company(old, marks_after)})
     rows.sort(key=lambda r: (-r["value"], r["trade"] or 0))
     return rows
 
@@ -264,13 +288,9 @@ def turnover(rows, value_before, value_now):
     return traded / 2 / average if average else None
 
 
-def quarters_held(quarter, cusip, by_quarter):
-    """How many quarters in a row, counting back from `quarter`, this stock was reported."""
-    count = 0
-    while quarter in by_quarter and (cusip, "shares") in by_quarter[quarter]["holdings"]:
-        count += 1
-        quarter = previous_quarter(quarter)
-    return count
+def next_streaks(streaks, holdings):
+    """How many quarters in a row each stock has been held. Pass {} after a missing quarter to start again."""
+    return {cusip: streaks.get(cusip, 0) + 1 for cusip, kind in holdings if kind == "shares"}
 
 
 def percentile(values, p):
@@ -292,33 +312,49 @@ def unusual_moves(rows, value_now, past_sizes, past_quarters):
 
 # ---------- facts about the whole group ----------
 
-def group_rankings(fund_rows, limit=15):
+def count_fund(tally, rows):
+    """
+    Add one fund's quarter to the group's tally, which is {cusip: counts}.
+    We count funds one at a time, so we never need all 600 in memory together.
+    """
+    for r in rows:
+        if r["kind"] != "shares":
+            continue
+        t = tally.setdefault(r["cusip"], {"buyers": 0, "sellers": 0, "new": 0, "owners": 0, "value": 0, "size": 0})
+        t["owners"] += r["status"] != "sold"
+        t["buyers"] += r["status"] in ("new", "added")
+        t["sellers"] += r["status"] in ("trimmed", "sold")
+        t["new"] += r["status"] == "new"
+        t["value"] += r["value"]
+        t["size"] += abs(r["trade"] or 0) if r["status"] not in ("held", "first") else 0
+
+
+def rankings(tally, limit=15):
     """
     Rank stocks by HOW MANY FUNDS acted, not by dollars, so one giant fund can't decide the list.
     "Bought" and "sold" use buyers minus sellers: 3 buyers and 4 sellers is not a popular purchase.
-    fund_rows is {fund_id: rows from compare()}.
     """
-    stocks = {}
-    for fund, rows in fund_rows.items():
-        for r in rows:
-            if r["kind"] != "shares":
-                continue
-            s = stocks.setdefault(r["cusip"], {"cusip": r["cusip"], "name": r["name"], "buyers": [],
-                                               "sellers": [], "new": [], "holders": [], "size": 0})
-            s["size"] += abs(r["trade"] or 0) if r["status"] not in ("held", "first") else 0
-            if r["status"] != "sold":
-                s["holders"].append(fund)
-            if r["status"] in ("new", "added"):
-                s["buyers"].append(fund)
-            if r["status"] == "new":
-                s["new"].append(fund)
-            if r["status"] in ("trimmed", "sold"):
-                s["sellers"].append(fund)
-
     def ranked(score):
-        chosen = [s for s in stocks.values() if score(s) > 0]
-        return sorted(chosen, key=lambda s: (-score(s), -s["size"], s["name"]))[:limit]
+        chosen = [(c, t) for c, t in tally.items() if score(t) > 0]
+        return [c for c, t in sorted(chosen, key=lambda x: (-score(x[1]), -x[1]["size"], x[0]))[:limit]]
 
-    net = lambda s: len(s["buyers"]) - len(s["sellers"])
-    return {"bought": ranked(net), "sold": ranked(lambda s: -net(s)),
-            "owned": ranked(lambda s: len(s["holders"])), "new": ranked(lambda s: len(s["new"]))}
+    net = lambda t: t["buyers"] - t["sellers"]
+    return {"bought": ranked(net), "sold": ranked(lambda t: -net(t)),
+            "owned": ranked(lambda t: t["owners"]), "new": ranked(lambda t: t["new"])}
+
+
+def net_bought(rows, value_before, value_now):
+    """Everything bought minus everything sold, as a share of the fund's average size. +0.1 means it added 10%."""
+    average = (value_before + value_now) / 2
+    return sum(r["trade"] or 0 for r in rows if r["kind"] == "shares") / average if average else None
+
+
+def style_of(positions, turnovers):
+    """
+    Stock pickers hold few stocks and keep most of them. Trading-heavy funds hold hundreds, or replace
+    more than half of what they own in a normal quarter, so their moves say little about any one stock.
+    One busy quarter proves nothing, so turnover only counts once there are four to look at.
+    """
+    if positions >= 150 or (len(turnovers) >= 4 and median(turnovers) > 0.5):
+        return "trading-heavy"
+    return "stock-picker"

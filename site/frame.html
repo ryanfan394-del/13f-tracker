@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{title}</title>
+<meta name="description" content="{about}">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='19' r='10' fill='%23f05a12'/%3E%3Ccircle cx='23' cy='10' r='8' fill='%231346e8'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>{style}</style>
+{early}<script type="application/json" id="meta">{meta}</script>
+{scripts}
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"./*"},"eagerness":"moderate"}]}</script>
+</head>
+<body class="{name}">
+<a class="skip" href="#main">Skip to content</a>
+<header id="top"><a class="logo" href="index.html">{site}</a>
+<nav aria-label="Main">{main_links}</nav>
+<nav class="second" aria-label="About the data">{data_links}</nav>
+<button class="find" data-find aria-label="Search funds and stocks">{search_icon}<span>Search</span><kbd aria-hidden="true">/</kbd></button>
+<button id="menuButton" data-menu aria-label="More pages">{more_icon}</button></header>
+{notice}<main id="main" tabindex="-1">
+{body}</main>
+<footer><p>13F filings show US-listed holdings only, up to 45 days late. They leave out short positions, cash and most foreign stocks. Nothing here is investment advice.</p><nav aria-label="Footer">{data_links}</nav></footer>
+<nav class="bar" aria-label="Main">{bar_links}<button data-menu{more_now}>{more_icon}More</button></nav>
+<dialog id="menu" aria-label="More pages"><div class="row"><b>About the data</b><button class="x" aria-label="Close">{close_icon}</button></div><div class="hits">{menu_links}</div></dialog>
+<dialog id="find" aria-label="Search"><div class="row"><label class="field">{search_icon}<span class="hide">Search funds and stocks</span><input id="findText" type="search" placeholder="Fund, manager or company" autocomplete="off"></label><button class="x" aria-label="Close">{close_icon}</button></div><div class="hits" id="hits" aria-live="polite"></div></dialog>
+{data}
+</body>
+</html>

@@ -1,23 +1,25 @@
-start(async meta => {
-  const picture = Object.fromEntries((await getJSON("picture.json")).map(f => [f.id, f]));
-  const label = {small: "Below $1B", stopped: "No recent filing"};
+start(async () => {
+  const funds = await getFunds(), label = {small: "Below $1B", stopped: "No recent filing"};
+  let style = remember("style") ?? "all";
   const cols = [
-    {key: "name", label: "Fund", html: f => `<a href="fund.html#${f.id}">${esc(f.name)}</a><small>${esc(f.manager)}${f.style === "trading-heavy" ? ", trading-heavy" : ""}${label[f.status] ? `. ${label[f.status]}` : ""}</small>`},
-    {label: "What it holds", wide: true, html: f => picture[f.id] ? strip(picture[f.id].stocks, picture[f.id].rest, false) : ""},
-    {key: "value", label: "Size", html: f => money(f.value)},
-    {key: "positions", label: "Stocks", wide: true, html: f => f.positions.toLocaleString("en-US")},
-    {key: "top10", label: "Top 10", html: f => percent(f.top10)},
-    {key: "turnover", label: "Turnover", html: f => percent(f.turnover)},
+    {key: "name", label: "Fund", html: f => `${fundLink(f)}<small>${[esc(f.who), f.heavy && "Trading-heavy", label[f.state]].filter(Boolean).join(". ")}</small>`},
+    {key: "value", label: "Reported", html: f => money(f.value)},
+    ...(funds.some(f => f.assets) ? [{key: "assets", label: "Fund assets", wide: true, html: f => f.assets ? money(f.assets) : "–"}] : []),
+    {key: "net", label: "Bought or sold", html: f => f.net == null ? "–" : `<span class="mark ${f.net >= .01 ? "buy" : f.net <= -.01 ? "sell" : ""}">${percent(Math.abs(f.net))}</span>`},
+    {key: "positions", label: "Stocks", wide: true, html: f => count(f.positions)},
+    {key: "top10", label: "Top 10", wide: true, html: f => percent(f.top10)},
+    {key: "turnover", label: "Turnover", wide: true, html: f => percent(f.turnover)},
   ];
   function show() {
     const words = $("search").value.trim().toLowerCase();
-    remember("funds", $("search").value);
-    const found = meta.funds.filter(f => f.status !== "waiting" && ($("small").checked || f.status === "active") && `${f.name} ${f.manager}`.toLowerCase().includes(words));
+    remember("funds", $("search").value); remember("style", style);
+    const found = funds.filter(f => f.state !== "waiting" && ($("small").checked || f.state === "active") && (style === "all" || f.heavy === (style === "heavy")) && f.words.includes(words));
+    $("count").textContent = plural(found.length, "fund");
     if (found.length) sortTable($("list"), cols, found, "value");
-    else $("list").innerHTML = "<p>No fund matches. Try a shorter search, or include smaller funds.</p>";
+    else $("list").innerHTML = "<p>No fund matches. Try a shorter search, or include shrunk and closed funds.</p>";
   }
-  const waiting = meta.funds.filter(f => f.status === "waiting").map(f => f.name);
-  $("waiting").textContent = waiting.length ? `Waiting for the first SEC download: ${waiting.join(", ")}.` : "";
+  $("waiting").textContent = meta.waiting.length ? `Waiting for the first SEC download: ${meta.waiting.join(", ")}.` : "";
+  segmented($("styles"), {all: "All", pickers: "Stock pickers", heavy: "Trading-heavy"}, style, v => { style = v; show(); });
   $("search").value = remember("funds") ?? "";
   $("search").oninput = $("small").onchange = show;
   show();

@@ -1,23 +1,5 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sources | 13F Tracker</title>
-<meta name="description" content="Every filing used, how it was collected and how it was checked.">
-<meta name="theme-color" content="#0b3125">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header id="top"></header>
-<p id="notice" hidden></p>
-<main id="main" tabindex="-1">
-<div class="band"><i data-seal="sources"></i>
-<h1>Where the information comes from</h1>
-<p class="lead">Holdings come straight from SEC filings. You can open each one and check it yourself.</p>
-</div>
-<div class="page">
+<!-- Sources, {site} | Every SEC filing used on this site, with links and checks. | sources.json funds.json -->
+<div class="head"><h1>Where the information comes from</h1><p class="lead">Holdings come straight from SEC filings. You can open each one and check it yourself.</p></div>
 <div class="stats" id="stats"></div>
 <section><h2>How it gets here</h2>
 <ol class="flow">
@@ -25,15 +7,10 @@
 <li><b>Filings are collected</b><span id="how"></span></li>
 <li><b>Python checks them</b>It adds up every row, compares the sum with the fund's own total, fixes units and applies amendments.</li>
 <li><b>Python compares quarters</b>It works out what each fund bought and sold.</li>
-<li><b>The pages show it</b>They don't change any numbers.</li>
+<li><b>The pages show it</b>They only do simple division, such as turning a value into a percentage.</li>
 </ol></section>
+<section><h2>How funds are chosen</h2><div id="chosen" class="lead"></div></section>
 <section><div class="split" style="margin-bottom:14px"><h2>Every filing used</h2><div id="quarter"></div></div>
-<div id="filings"></div>
-<p class="note" style="margin-top:16px">Totals include options and debt, so they can be higher than the size on a fund's page.</p></section>
+<div id="filings"><div class="wait"></div></div>
+<p class="note" style="margin-top:16px">Totals include options and debt, so they can be higher than the value on a fund's page.</p></section>
 <section><h2>Checks and other sources</h2><div id="more"></div></section>
-</div>
-</main>
-<script src="js/common.js"></script>
-<script src="js/sources.js"></script>
-</body>
-</html>

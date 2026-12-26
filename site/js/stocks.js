@@ -1,21 +1,20 @@
-start(async meta => {
-  const stocks = await getJSON("stocks.json");
-  $("intro").textContent = `${plural(stocks.length, "stock")} reported by the tracked funds. Numbers are for ${quarterName(meta.quarters.at(-1))}.`;
+start(async () => {
+  const first = await getJSON("stocks.json");
+  let stocks = first.stocks.map(toStock), complete = stocks.length === first.total;
   const cols = [
-    {key: "name", label: "Stock", html: stockLink},
-    {key: "owners", label: "Owners", html: s => s.owners || "–"},
+    {key: "name", label: "Stock", html: stockLink}, {key: "owners", label: "Owners", html: s => s.owners || "–"},
     {key: "value", label: "Value", html: s => s.owners ? money(s.value) : "–"},
-    {key: "buyers", label: "Buys", html: s => s.buyers || "–"},
-    {key: "sellers", label: "Sells", html: s => s.sellers || "–"},
+    {key: "buyers", label: "Buyers", html: s => s.buyers || "–"}, {key: "sellers", label: "Sellers", html: s => s.sellers || "–"},
   ];
   function show() {
-    const words = $("search").value.trim().toLowerCase();
+    const words = $("search").value.trim().toLowerCase(), found = stocks.filter(s => s.words.includes(words));
     remember("stocks", $("search").value);
-    const found = stocks.filter(s => `${s.name} ${s.ticker ?? ""}`.toLowerCase().includes(words));
+    $("count").textContent = complete ? plural(found.length, "stock") : `The ${stocks.length} most owned. Loading the rest.`;
     if (found.length) sortTable($("list"), cols, found, "owners");
-    else $("list").innerHTML = "<p>No stock matches. Try part of the company's name.</p>";
+    else $("list").innerHTML = complete ? "<p>No stock matches. Try part of the company's name.</p>" : "";
   }
   $("search").value = remember("stocks") ?? "";
   $("search").oninput = show;
   show();
+  if (!complete) { stocks = stocks.concat((await getJSON("stocks-rest.json")).map(toStock)); complete = true; show(); }
 });

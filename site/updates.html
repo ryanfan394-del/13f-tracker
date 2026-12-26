@@ -1,32 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Updates | 13F Tracker</title>
-<meta name="description" content="When new filings are due and when this site picks them up.">
-<meta name="theme-color" content="#0b3125">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header id="top"></header>
-<p id="notice" hidden></p>
-<main id="main" tabindex="-1">
-<div class="band"><i data-seal="next update"></i>
-<h1>New data arrives four times a year</h1>
-<p class="lead" id="intro"></p>
-<div class="next" id="next" style="padding-bottom:0"></div>
-</div>
-<div class="page">
+<!-- Updates, {site} | When new hedge fund filings are due and when this site picks them up. | -->
+<div class="head"><h1>New data arrives four times a year</h1><p class="lead">The newest holdings here are from {quarter}.</p></div>
+<div id="next"></div>
 <section><h2>The next four quarters</h2>
-<table><thead><tr><th><span class="note">Quarter</span></th><th class="num"><span class="note">Filings due</span></th><th class="num"><span class="note">File closes</span></th><th class="num"><span class="note">First check</span></th></tr></thead><tbody id="table"></tbody></table>
+<table><thead><tr><th scope="col">Quarter</th><th scope="col" class="num">Filings due</th><th scope="col" class="num">File closes</th><th scope="col" class="num">First check</th></tr></thead><tbody id="table"></tbody></table>
 <p class="note" style="margin-top:16px">Filings are due 45 days after a quarter ends, or the next business day.</p></section>
 <section><h2>What changes, and how often</h2><div id="often"></div></section>
 <section><h2>Why it isn't live</h2><p style="max-width:65ch">Funds only have to report once a quarter, so nobody outside can see their trades day by day. Even on the due date, a filing describes holdings from about six weeks earlier.</p></section>
-</div>
-</main>
-<script src="js/common.js"></script>
-<script src="js/updates.js"></script>
-</body>
-</html>
