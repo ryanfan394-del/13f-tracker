@@ -62,6 +62,17 @@ def read_table(archive, table, wanted):
         print(f"  {table}: skipped {skipped} rows with stray quote marks")
 
 
+ENDINGS = {"LP", "LLP", "LLC", "INC", "LTD", "LIMITED", "CORP", "CORPORATION", "PLC", "PARTNERSHIP", "LLLP"}
+
+
+def core_name(name):
+    """The name without its legal ending: 'D. E. SHAW & CO., L.P.' and 'D. E. Shaw & Co., Inc.' are one firm."""
+    words = plain_name(name).split()
+    while len(words) > 1 and words[-1] in ENDINGS:
+        words.pop()
+    return " ".join(words)
+
+
 def newest_first(when):
     """'3/28/2026 10:15:00 AM' -> (2026, 3, 28), so dates can be compared."""
     m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", when)
@@ -122,6 +133,8 @@ def make_list(advisers, chosen):
         facts = {"crd": a["crd"], "legal": a["legal"], "assets": a["assets"], "hedge_funds": a["funds"], "adv_filed": a["filed"],
                  "place": ", ".join(x for x in (short(a["city"]), state or short(a["country"])) if x)}
         ours = next((owner[c] for c in a["ciks"] if c in owner), None)
+        # Some firms leave their CIK off Form ADV, so also compare names with the funds checked by hand.
+        ours = ours or next((f["id"] for f in chosen if f"{plain_name(a['legal'])} ".startswith(f["name_contains"] + " ")), None)
         if ours in {f["id"] for f in chosen}:
             facts_for.setdefault(ours, facts)
             continue
@@ -136,34 +149,46 @@ def make_list(advisers, chosen):
     return [{**f, **facts_for.get(f["id"], {})} for f in chosen] + funds
 
 
+# Funds that file their 13F under a parent company with a different name. Each one checked by hand.
+PARENTS = {"VALUEACT CAPITAL MANAGEMENT": "VALUEACT HOLDINGS", "FIG": "FORTRESS INVESTMENT GROUP", "WINTON CAPITAL MANAGEMENT": "WINTON GROUP"}
+
+
 def matcher(funds):
     """
     Returns a function that says which fund a 13F belongs to, or None.
-    First by SEC filer ID (CIK), then by adviser ID (CRD), then by the exact legal name if only one fund has it.
+    First by SEC filer ID (CIK), then by adviser ID (CRD), then by the firm's name if only one fund has it.
     """
     by_cik = {c: f["id"] for f in funds for c in f["ciks"]}
     by_crd = {f["crd"]: f["id"] for f in funds if f.get("crd")}
     names = {}
     for f in funds:
         if f.get("legal"):
-            names.setdefault(plain_name(f["legal"]), set()).add(f["id"])
+            core = core_name(f["legal"])
+            for name in {core, PARENTS.get(core, core)}:
+                names.setdefault(name, set()).add(f["id"])
     must_contain = {f["id"]: f["name_contains"] for f in funds if f.get("name_contains")}
 
     def match(cik, crd, filer):
         found = by_cik.get(cik) or by_crd.get(digits(crd))
-        if not found and len(same := names.get(plain_name(filer), ())) == 1:
+        if not found and len(same := names.get(core_name(filer), ())) == 1:
             found = next(iter(same))
         # Funds checked by hand also say what name to expect, in case an ID was typed wrong.
         return found if found and must_contain.get(found, "") in filer.upper() else None
     return match
 
 
+SMALL_WORDS = set("AND OF THE FOR CO INC LTD NEW OLD BAY OAK SKY SUN RED KEY ONE TWO SIX TEN ART ELM ASH FIR FOX SEA ST LA DE EL BIG TOP VAN DEL SAN RAY LEE ICE IVY JET RAM CAP PAR ROW WAY LOW TOWN ALL AIR EAR OPS PTY OWL LAW JAY LAKE FUND".split())
+CAPITALS = {"AQR", "HBK", "TCI", "TPG", "BNP", "USA", "PIMCO", "OCIO", "PAAMCO", "CIBC", "PGIM", "CBRE"}
+
+
 def short(name):
     """'VIKING GLOBAL INVESTORS LP' -> 'Viking Global Investors'. Drops the legal ending and fixes capitals."""
-    name = re.sub(r"[,\s]+(L\.?L\.?C\.?|L\.?P\.?|L\.?L\.?P\.?|INC\.?|LTD\.?|LIMITED|CORP\.?)$", "", (name or "").strip(), flags=re.I)
-    keep = {"AQR", "HBK", "TCI", "BNP", "USA", "US", "UK", "NY", "II", "III", "IV", "LP", "LLC", "PLC", "AG", "SA"}
+    name = re.sub(r"[,\s]+(L\.?L\.?C\.?|L\.?P\.?|L\.?L\.?P\.?|INC\.?|LTD\.?|LIMITED|LIMITED PARTNERSHIP|CORP\.?)$", "", (name or "").strip(), flags=re.I).rstrip(", ")
     def word(w):
-        if w.upper() in keep or (w.isupper() and len(w) <= 4 and not re.search("[AEIOUY]", w)) or re.search(r"\d", w):
+        bare = re.sub(r"[^A-Z]", "", w.upper())
+        if bare in CAPITALS or re.search(r"\d", w) or (w.isupper() and bare not in SMALL_WORDS and (len(bare) <= 3 or (len(bare) == 4 and not re.search("[AEIOUY]", bare)))):
             return w.upper()
-        return w if not w.isupper() and not w.islower() else w.capitalize()
+        if not (w.isupper() or w.islower()):
+            return w
+        return re.sub(r"[A-Za-z]+('S)?", lambda m: m[0].capitalize(), w)
     return " ".join(word(w) for w in name.split())

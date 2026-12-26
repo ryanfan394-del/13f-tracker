@@ -104,7 +104,7 @@ class Builder:
         self.known = load(ROOT / "tickers.json", {})
         self.manual = load(ROOT / "splits.json", {"confirmed": [], "rejected": []})
         self.profiles, self.reviewed = load(ROOT / "profiles.json", {}), load(ROOT / "notes.json", [])
-        self.names, self.classes, self.warnings, self.splits, self.gaps = {}, {}, [], {}, []
+        self.names, self.classes, self.owners, self.warnings, self.splits, self.gaps = {}, {}, {}, [], {}, []
         self.compared = self.gap_count = self.filing_count = self.exact = 0
         self.sources, self.tallies, self.reported, self.listing, self.typical = {}, {}, {}, [], {}
 
@@ -185,14 +185,14 @@ class Builder:
         self.gaps = [{**g, "quarter": q} for g in gaps] + (self.gaps if len(self.gaps) < 200 else [])
         self.typical[q] = {c: median(p.values()) for c, p in prices.items()}
 
-        before, votes = getattr(self, "last_books", {}) if getattr(self, "last_q", None) == calc.previous_quarter(q) else {}, {}
+        before, signs = getattr(self, "last_books", {}) if getattr(self, "last_q", None) == calc.previous_quarter(q) else {}, {}
         for fund, b in books.items():
             if fund in before:
-                calc.count_split_votes(before[fund]["holdings"], b["holdings"], votes)
-        found = {c: k for c, k in calc.decide_splits(votes).items() if [q, c] not in self.manual["rejected"]}
+                calc.note_split_signs(before[fund]["holdings"], b["holdings"], signs)
+        found = {c: k for c, k in calc.find_splits(signs).items() if [q, c] not in self.manual["rejected"]}
         found.update({c: k for mq, c, k in self.manual["confirmed"] if mq == q})
         self.splits[q], self.last_books, self.last_q = found, books, q
-        for c, k in calc.possible_missed_splits(votes, found).items():
+        for c, k in calc.possible_missed_splits(signs, found).items():
             if not any(n["cusip"] == c and n["quarter"] == q for n in self.reviewed) and [q, c] not in self.manual["rejected"]:
                 self.warnings.append([q, c, k])
 
@@ -204,6 +204,8 @@ class Builder:
                 kinds.setdefault(cusip, Counter())[h["class"]] += 1
         self.names.update({c: tidy(n.most_common(1)[0][0]) for c, n in spelled.items()})
         self.classes.update({c: n.most_common(1)[0][0] for c, n in kinds.items()})
+        for c, n in kinds.items():
+            self.owners[c] = max(self.owners.get(c, 0), n.total())
 
         if not hasattr(self, "by_fund"):
             self.by_fund = Piles(self.work / "funds")
@@ -211,9 +213,17 @@ class Builder:
             self.by_fund.add(fund, [q, {**b, "holdings": list(b["holdings"].values())}])
 
     def finish_names(self):
-        # Two share classes of one company, like Alphabet A and C, need telling apart.
-        repeated = Counter(self.names.values())
-        self.names = {c: f"{n} ({self.classes[c]})" if repeated[n] > 1 else n for c, n in self.names.items()}
+        # Two share classes of one company, like Alphabet A and C, need telling apart. Mistyped IDs also repeat
+        # a name, so the main stock only gets a label when its twin has at least a tenth as many owners.
+        twins = {}
+        for c, n in self.names.items():
+            twins.setdefault(n, []).append(c)
+        for name, cusips in twins.items():
+            most = max(self.owners[c] for c in cusips)
+            real = [c for c in cusips if self.owners[c] >= most / 10]
+            for c in cusips:
+                if len(cusips) > 1 and not real == [c]:
+                    self.names[c] = f"{name} ({self.classes[c]})"
 
     # ---------- step 3 ----------
 
@@ -354,12 +364,12 @@ class Builder:
 
         tracked = {"all": sum(f["status"] != "waiting" for f in self.listing), "pickers": sum(f["style"] == "stock-picker" for f in self.listing)}
         for q in self.quarters:
-            out = {}
+            out, handed_out = {}, {n["cusip"] for n in self.reviewed if n.get("spin_off") and n["quarter"] == q}
             for group in ("pickers", "all"):
                 tally = self.tallies.get((q, group), {})
                 reported, compared = self.reported.get((q, group), [0, 0])
                 out[group] = {**{name: [[c, self.names[c], self.known.get(c), *(tally[c][k] for k in ("buyers", "sellers", "owners", "new"))] for c in chosen]
-                                 for name, chosen in calc.rankings(tally).items()},
+                                 for name, chosen in calc.rankings(tally, handed_out).items()},
                               "reported": reported, "compared": compared, "tracked": tracked[group]}
             save(SITE_DATA / "quarters" / f"{q}.json", out)
             save(SITE_DATA / "sources" / f"{q}.json", sorted(([self.number[s[0]], *s[1:]] for s in self.sources[q] if s[0] in self.number), key=lambda s: s[0]))

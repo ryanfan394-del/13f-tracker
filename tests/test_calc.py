@@ -32,15 +32,15 @@ def status(rows, cusip):
     return next(r for r in rows if r["cusip"] == cusip)
 
 
-def votes_from(pairs):
-    votes = {}
+def signs_from(pairs):
+    signs = {}
     for before, after in pairs:
-        calc.count_split_votes(before, after, votes)
-    return votes
+        calc.note_split_signs(before, after, signs)
+    return signs
 
 
 def find_splits(pairs):
-    return calc.decide_splits(votes_from(pairs))
+    return calc.find_splits(signs_from(pairs))
 
 
 def rank(*funds):
@@ -145,6 +145,22 @@ class Splits(unittest.TestCase):
         self.assertEqual(find_splits([lucky]), {"A": 2})
         self.assertEqual(find_splits([lucky, *others]), {})
 
+    def test_split_while_everyone_trades(self):
+        """Amphenol, Q3 2026: a real 2-for-1, but hardly any fund stood still. Share changes are from the filings."""
+        moves = [1.084, 7.239, 2.484, 2.278, 2.792, 5.204, 1.769, 1.824, 1.823, 2, 1.97]
+        self.assertEqual(calc.split_in([(m, 84.3 / 176.32) for m in moves]), 2)
+
+    def test_real_fall_that_funds_bought(self):
+        """The price halved and funds bought 20 to 40% more. Nobody's shares doubled, so it isn't a split."""
+        self.assertIsNone(calc.split_in([(m, 0.5) for m in (1.2, 1.4, 1.3, 0.9, 1, 1.25, 0.4, 1.1, 2)]))
+
+    def test_switching_share_class_is_not_a_new_id(self):
+        """Buying Alphabet C while still owning A is a real purchase."""
+        a, c = h("02079K305", 100, 10), h("02079K107", 50, 5)
+        rows = calc.compare(book(a), book(a, c))
+        self.assertFalse(status(rows, "02079K107")["same_issuer"])
+        self.assertEqual(rank(rows)["bought"], ["02079K107"])
+
     def test_price_halving_is_not_a_split(self):
         self.assertEqual(find_splits([(book(h("A", 1000, 10)), book(h("A", 500, 10)))]), {})
 
@@ -230,7 +246,7 @@ class FindingFunds(unittest.TestCase):
 
     def test_matching(self):
         match = find_funds.matcher([{"id": "a", "ciks": ["11"], "crd": "7", "legal": "Alpha Capital, L.P."}, {"id": "b", "ciks": ["22"], "name_contains": "BETA"}])
-        self.assertEqual([match("11", "", "x"), match("99", "000007", "x"), match("99", "", "ALPHA CAPITAL LP"), match("99", "", "ALPHA CAPITAL PARTNERS LP")], ["a", "a", "a", None])
+        self.assertEqual([match("11", "", "x"), match("99", "000007", "x"), match("99", "", "ALPHA CAPITAL INC"), match("99", "", "ALPHA CAPITAL PARTNERS LP")], ["a", "a", "a", None])
         self.assertEqual([match("22", "", "Beta LLC"), match("22", "", "SOMEONE ELSE")], ["b", None])
 
 
@@ -290,7 +306,7 @@ class RealFilings(unittest.TestCase):
         """The price halved and Third Point bought. It looked like a split, but the company had none."""
         pair = [(self.third_point["2026Q2"]["holdings"], self.third_point["2026Q3"]["holdings"])]
         self.assertEqual(find_splits(pair), {})
-        self.assertEqual(calc.possible_missed_splits(votes_from(pair), {}), {"576323109": 2})
+        self.assertEqual(calc.possible_missed_splits(signs_from(pair), {}), {"576323109": 2})
 
     def test_download_reads_the_same_filings_from_a_zip(self):
         """Runs the real download step, with the SEC swapped for a zip of the filings above."""

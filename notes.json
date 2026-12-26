@@ -7,7 +7,8 @@
   ],
   "text": "Mobility Global was split off from S&P Global on July 1, 2026, and S&P Global shareholders were given its shares. TCI already owned S&P Global, so \"new\" here doesn't mean TCI went out and bought it.",
   "source": "S&P Global announcement, SEC",
-  "url": "https://www.sec.gov/Archives/edgar/data/0000064040/000110465926080005/tm2619099d1_ex99-1.htm"
+  "url": "https://www.sec.gov/Archives/edgar/data/0000064040/000110465926080005/tm2619099d1_ex99-1.htm",
+  "spin_off": true
  },
  {
   "quarter": "2026Q3",

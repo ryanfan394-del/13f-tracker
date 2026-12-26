@@ -187,7 +187,7 @@ def tickers(cusips):
     known, key = load(ROOT / "tickers.json", {}), os.environ.get("OPENFIGI_KEY", "")
     wanted = [c for c in cusips if c not in known]
     size, wait = (100, 0.3) if key else (10, 2.6)
-    wanted, stop = wanted[:size * 1500], time.time() + 75 * 60
+    wanted, stop = wanted[:size * 1500], time.time() + 25 * 60
     print(f"Looking up {len(wanted)} tickers")
     for i in range(0, len(wanted), size):
         batch = wanted[i:i + size]
