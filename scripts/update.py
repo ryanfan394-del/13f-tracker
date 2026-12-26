@@ -23,8 +23,13 @@ def main():
     if not a.build_only:
         if "@" not in a.contact:
             sys.exit("The SEC asks for a contact email. Add --contact you@example.com, or set SEC_CONTACT_EMAIL.")
-        if a.find_funds:
-            download.find_funds(a.contact, download.load(download.ROOT / "funds.json"))
+        if a.find_funds or download.list_is_old():
+            try:
+                download.find_funds(a.contact, download.load(download.ROOT / "funds.json"))
+            except SystemExit as problem:
+                if a.find_funds:
+                    raise
+                print(f"Kept last year's fund list: {problem}")     # new filings matter more than new funds
         download.filings(build.tracked_funds(), a.contact)
         download.tickers(build.stocks_by_owners())
     build.build()

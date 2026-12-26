@@ -6,6 +6,6 @@ start(async () => {
   $("often").innerHTML = [["Holdings, changes and rankings", "Every quarter, from the SEC's quarterly file. A new quarter is added and older ones stay."],
     ["Amended filings", "Every quarter. A fund can correct an old report, and that quarter is then rebuilt."], ["Tickers", "With each update. Only stocks we haven't matched before are looked up."],
     ["Splits and spin-offs", "Splits are found automatically every quarter, and unclear ones are listed for a person to check. Spin-offs have to be spotted by a person."],
-    ["Which funds are tracked", "Once a year, when someone starts it. Advisers update their Form ADV every spring, so summer is a good time."], ["Fund backgrounds", "Once a year, by hand."]]
+    ["Which funds are tracked", "About once a year, automatically, from the Form ADV filings advisers send the SEC."], ["Fund backgrounds", "Once a year, by hand."]]
     .map(([t, b]) => fold(t, `<p>${b}</p>`)).join("");
 });

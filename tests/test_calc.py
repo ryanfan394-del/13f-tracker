@@ -221,6 +221,13 @@ class FindingFunds(unittest.TestCase):
         for order in ((month("3/1/2025", "2000000000"), month("3/1/2026", "500000000")), (month("3/1/2026", "500000000"), month("3/1/2025", "2000000000"))):
             self.assertEqual([f["assets"] for f in find_funds.make_list(self.read(*order), [])], [500_000_000])
 
+    def test_list_renews_itself_yearly(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(download, "FOUND", Path(folder) / "f.json"):
+            self.assertFalse(download.list_is_old())            # no list yet: someone has to start the first one
+            for day, old in (("2020-01-01", True), (download.date.today().isoformat(), False)):
+                download.save(download.FOUND, {"date": day, "funds": []})
+                self.assertEqual(download.list_is_old(), old)
+
     def test_matching(self):
         match = find_funds.matcher([{"id": "a", "ciks": ["11"], "crd": "7", "legal": "Alpha Capital, L.P."}, {"id": "b", "ciks": ["22"], "name_contains": "BETA"}])
         self.assertEqual([match("11", "", "x"), match("99", "000007", "x"), match("99", "", "ALPHA CAPITAL LP"), match("99", "", "ALPHA CAPITAL PARTNERS LP")], ["a", "a", "a", None])

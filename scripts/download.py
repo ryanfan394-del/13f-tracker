@@ -67,8 +67,17 @@ def find_funds(contact, chosen):
     funds = finder.make_list(advisers, chosen)
     if len(funds) < 200:
         sys.exit(f"Only {len(funds)} funds passed, which can't be right. Keeping the old list.")
+    # A fund never leaves the list, even if the SEC stops publishing the older months that mentioned it.
+    still_here = {f["id"] for f in funds} | {f.get("crd") for f in funds}
+    funds += [f for f in load(FOUND, {"funds": []})["funds"] if f["id"] not in still_here and f.get("crd") not in still_here]
     save(FOUND, {"date": date.today().isoformat(), "advisers": len(advisers), "months": len(files), "funds": funds})
     print(f"{sum('crd' in f for f in funds)} funds pass the $1 billion rule, out of {len(advisers)} advisers that run private funds")
+
+
+def list_is_old():
+    """Once we have a list, look for new funds again every 11 months, without anyone having to ask."""
+    found = load(FOUND)
+    return bool(found) and (date.today() - date.fromisoformat(found["date"])).days > 330
 
 
 # ---------- 2. their 13F filings ----------

@@ -24,7 +24,7 @@ The SEC knows which firms run hedge funds, because every registered adviser list
 - its hedge funds hold at least $1 billion between them, and
 - hedge funds are at least a quarter of all the money it manages, which leaves out big banks.
 
-Only the firms that also file a 13F get a page. The Sources page says how many passed and how many had filings. Tick the box again once a year, in summer, after firms have sent in their spring updates.
+Only the firms that also file a 13F get a page. The Sources page says how many passed and how many had filings. The list renews itself about once a year. Tick the box to do it sooner.
 
 ## When it updates
 
