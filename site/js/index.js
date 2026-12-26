@@ -47,7 +47,7 @@ start(async () => {
     width = box.clientWidth;
     const list = funds.filter(f => group === "all" || !f.heavy).sort((a, b) => b.value - a.value);
     const tall = high(), sizes = funds.map(f => Math.abs(f.net)).sort((a, b) => a - b);
-    const range = Math.max(.1, Math.ceil(sizes[Math.floor(sizes.length * .95)] * 10) / 10), middle = tall / 2 - 17;
+    const range = Math.max(.1, Math.ceil(sizes[Math.floor(sizes.length * .9)] * 10) / 10), middle = tall / 2 - 17;
     dots = place(list, width, tall - 40, range);
     const tick = (p, words, anchor = "middle") => `<text x="${p}" y="${tall - 8}" text-anchor="${anchor}">${words}</text>`;
     const edge = width / 2 - 38;

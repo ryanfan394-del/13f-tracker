@@ -204,8 +204,9 @@ class Builder:
                 kinds.setdefault(cusip, Counter())[h["class"]] += 1
         self.names.update({c: tidy(n.most_common(1)[0][0]) for c, n in spelled.items()})
         self.classes.update({c: n.most_common(1)[0][0] for c, n in kinds.items()})
-        for c, n in kinds.items():
-            self.owners[c] = max(self.owners.get(c, 0), n.total())
+        owners = Counter(c for b in books.values() for c, kind in b["holdings"] if kind == "shares")
+        for c, n in owners.items():
+            self.owners[c] = max(self.owners.get(c, 0), n)
 
         if not hasattr(self, "by_fund"):
             self.by_fund = Piles(self.work / "funds")
@@ -219,8 +220,8 @@ class Builder:
         for c, n in self.names.items():
             twins.setdefault(n, []).append(c)
         for name, cusips in twins.items():
-            most = max(self.owners[c] for c in cusips)
-            real = [c for c in cusips if self.owners[c] >= most / 10]
+            most = max(self.owners.get(c, 0) for c in cusips)
+            real = [c for c in cusips if self.owners.get(c, 0) >= most / 10]
             for c in cusips:
                 if len(cusips) > 1 and not real == [c]:
                     self.names[c] = f"{name} ({self.classes[c]})"
