@@ -54,7 +54,12 @@ def fetch(url, contact):
 def find_funds(contact, chosen):
     """Read every adviser's Form ADV since January 2025 and keep the ones that pass the rule in find_funds.py."""
     index = json.loads(fetch(f"{ADVISERS}/reports_metadata.json", contact))["advFilingData"]
-    files = sorted((f for year in index.values() for f in year["files"]), key=lambda f: (f["year"], f["fileName"]))
+    # Next to the years there are a few plain words, such as a title for the section. Only the years hold files.
+    years = [y for y in index.values() if isinstance(y, dict) and isinstance(y.get("files"), list)]
+    files = sorted((f for y in years for f in y["files"]), key=lambda f: (str(f["year"]), f["fileName"]))
+    if not files:
+        sys.exit(f"Found no adviser files. The list now looks like this: {json.dumps(index)[:600]}")
+    print(f"{len(files)} months of adviser filings, for example {json.dumps(files[-1])}")
     advisers = {}
     for f in files:
         print(f"Reading {f['fileName']}")
